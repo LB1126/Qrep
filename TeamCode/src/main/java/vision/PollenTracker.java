@@ -12,7 +12,8 @@ import java.util.List;
  * The rubber tubes often hide a pollen for a moment, which looks the same as taking it in. So:
  *   1. A spot only counts as a pollen after we've seen it a few times. This ignores flickers.
  *   2. We guess where a hidden pollen should be by now, so we know it's the same one when it shows up again.
- *   3. A pollen can't appear out of nowhere. If one does, it's one we wrongly thought was inside, so we take it back.
+ *   3. If it was heading into the intake when it disappeared, that counts too, even if it wasn't quite there yet.
+ *   4. A pollen can't appear out of nowhere. If one does, it's one we wrongly thought was inside, so we take it back.
  */
 public class PollenTracker {
 
@@ -21,11 +22,13 @@ public class PollenTracker {
     public static double FAR_Y = 130, EDGE = 40;           // New pollen come from above FAR_Y or from the sides.
 
     public static int MIN_SEEN = 3;           // How many times we must see a pollen before we believe it.
-    public static double WAIT_SEC = 0.7;      // How long it must be gone from the intake before it's inside.
-    public static double FORGET_SEC = 1.5;    // How long we remember a pollen that disappeared somewhere else.
+    public static double WAIT_SEC = 0.85;     // How long it must be gone from the intake before it's inside.
+    public static double FORGET_SEC = 1;      // How long we remember a pollen that disappeared somewhere else.
     public static double TAKE_BACK_SEC = 4;   // How long after it went in we can still take a pollen back.
     public static double NEAR = 30, SPEED = 260, MAX_MOVE = 110; // How far a pollen can be from where we expect it.
     public static double GUESS_SEC = 0.2;     // How far ahead we guess. Longer guesses are too wild.
+    public static double AHEAD_SEC = 0.2;     // It was heading in if it would be at the intake this soon,
+    public static double ALMOST = 60;         // and we last saw it at most this far above the intake.
     public static double SAME_POLLEN = 25;    // A tube can split one pollen into two spots this close together.
 
     private static class Track {
@@ -169,7 +172,7 @@ public class PollenTracker {
                 if (real) onField++;
             } else if (!real) {
                 if (gone > 0.3) tracks.remove(track); // Only a flicker.
-            } else if (track.intakeOn && isAtIntake(track.x, track.y)) {
+            } else if (track.intakeOn && wasGoingIn(track)) {
                 if (gone < WAIT_SEC) {
                     unsure++;
                 } else {
@@ -182,6 +185,12 @@ public class PollenTracker {
                 tracks.remove(track);
             }
         }
+    }
+
+    private static boolean wasGoingIn(Track track) {
+        if (isAtIntake(track.x, track.y)) return true;
+        return track.y > INTAKE_Y - ALMOST
+                && isAtIntake(track.x + track.xSpeed * AHEAD_SEC, track.y + track.ySpeed * AHEAD_SEC);
     }
 
     private static boolean isAtIntake(double x, double y) {

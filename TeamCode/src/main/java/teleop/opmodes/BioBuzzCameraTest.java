@@ -4,8 +4,12 @@ import static robotparts.RobotConfig.drive;
 import static robotparts.RobotConfig.intake;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.vision.VisionPortal.StreamFormat;
+
+import java.util.Locale;
 
 import global.Common;
 import teleop.Tele;
@@ -24,23 +28,30 @@ import vision.PollenTracker;
  *   hold right trigger: intake and transfer in. They stop when you let go.
  *   hold left trigger: push everything back out, and set the count to 0
  *   A: set the count to 0
- * It records for one minute after Play, to see what went wrong when the count is off.
+ * It records for one minute after Play, to see what went wrong when the count is off. The recording also has how hard
+ * the intake motors work, to find out if a pollen going in shows up there. The count doesn't use that yet.
  */
 @TeleOp(name = "BioBuzz Camera Test", group = "Qbit")
 public class BioBuzzCameraTest extends Tele {
 
     private static final double PICTURES_PER_SEC = 5;
     private static final int PICTURES = 300;
+    private static final double AMPS_SEC = 0.05; // Reading the current takes time, so not every loop.
     private static final double PRESSED = 0.3; // How far a trigger must be pulled.
 
     private BallCamera camera;
     private PollenTracker tracker;
     private int lastInside;
+    private DcMotorEx intakeMotor, transferMotor; // Only to read their current. Null if they're not in the configuration.
+    private double lastAmpsTime, intakeAmps, transferAmps;
 
     @Override
     public void initTele() {
         tracker = new PollenTracker();
         lastInside = 0;
+        lastAmpsTime = intakeAmps = transferAmps = 0;
+        intakeMotor = hardwareMap.tryGet(DcMotorEx.class, "intake");
+        transferMotor = hardwareMap.tryGet(DcMotorEx.class, "transfer");
         camera = new BallCamera();
         camera.checkAll = true; // Same as BioBuzz Counter Test.
         camera.start(Common.QhardwareMap.get(), "Webcam 1", StreamFormat.MJPEG);
@@ -70,6 +81,7 @@ public class BioBuzzCameraTest extends Tele {
         if (out) tracker.setInside(0); // Every loop, so pollen on their way out aren't counted.
         else tracker.update(camera.getBalls(), in, getRuntime());
 
+        if (in) recordAmps();
         if (tracker.getInside() != lastInside) camera.logRun("inside " + tracker.getInside());
         lastInside = tracker.getInside();
 
@@ -77,9 +89,18 @@ public class BioBuzzCameraTest extends Tele {
         display("Not sure yet", tracker.getUnsure());
         display("Pollen on the field in view", tracker.getOnField());
         display("Intake", out ? "OUT" : in ? "IN" : "off, hold right trigger");
+        display("Intake and transfer current", String.format(Locale.US, "%.1f and %.1f amps", intakeAmps, transferAmps));
         display("Set to 0", "press A");
         display("Camera", camera.getState());
         display("Recording", camera.getPictureStatus());
+    }
+
+    private void recordAmps() {
+        if (getRuntime() - lastAmpsTime < AMPS_SEC) return;
+        lastAmpsTime = getRuntime();
+        intakeAmps = intakeMotor == null ? 0 : intakeMotor.getCurrent(CurrentUnit.AMPS);
+        transferAmps = transferMotor == null ? 0 : transferMotor.getCurrent(CurrentUnit.AMPS);
+        camera.logRun(String.format(Locale.US, "amps intake %.2f transfer %.2f", intakeAmps, transferAmps));
     }
 
     @Override
