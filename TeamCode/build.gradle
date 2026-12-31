@@ -19,11 +19,18 @@ apply from: '../build.dependencies.gradle'
 android {
     namespace = 'org.firstinspires.ftc.teamcode'
 
+    compileSdk 34 // Same as Pedro Pathing's Quickstart.
+
     packagingOptions {
         jniLibs.useLegacyPackaging true
     }
 }
 
+repositories {
+    maven { url 'https://repo.dairy.foundation/releases/' } // Has Pedro Pathing.
+}
+
 dependencies {
     implementation project(':FtcRobotController')
+    implementation 'com.pedropathing:revhub:3.0.2' // Pedro Pathing, for the autos.
 }
