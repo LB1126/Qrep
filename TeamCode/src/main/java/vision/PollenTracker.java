@@ -40,10 +40,18 @@ public class PollenTracker {
         boolean matched;
     }
 
+    private static final double NECTAR_MAX_Y = 190; // Blue robot parts lower than this look like nectar.
+
+    private final Ball.Type type;
     private final List<Track> tracks = new ArrayList<>();       // On the field.
     private final List<Double> wentIn = new ArrayList<>();      // When the last few went inside.
     private List<Ball> lastBalls;
     private int inside, unsure, onField;
+
+    public PollenTracker() { this(Ball.Type.POLLEN); }
+
+    /** Can also follow nectar, in the same way. */
+    public PollenTracker(Ball.Type type) { this.type = type; }
 
     /** How many pollen we think are inside the robot. */
     public int getInside() { return inside; }
@@ -84,10 +92,10 @@ public class PollenTracker {
     }
 
     /** Only the pollen. When two spots at the intake are really one, keeps the bigger one. */
-    private static List<Ball> getPollen(List<Ball> balls) {
+    private List<Ball> getPollen(List<Ball> balls) {
         List<Ball> pollen = new ArrayList<>();
         for (Ball ball : balls) {
-            if (ball.type != Ball.Type.POLLEN) continue;
+            if (ball.type != type || (type != Ball.Type.POLLEN && ball.y > NECTAR_MAX_Y)) continue;
             boolean same = false;
             for (int i = 0; i < pollen.size() && !same; i++) {
                 Ball other = pollen.get(i);
