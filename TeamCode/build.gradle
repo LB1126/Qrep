@@ -33,4 +33,5 @@ repositories {
 dependencies {
     implementation project(':FtcRobotController')
     implementation 'com.pedropathing:revhub:3.0.2' // Pedro Pathing, for the autos.
+    implementation 'com.pedropathing:tuning:1.0.3' // Pedro's tuning page.
 }
